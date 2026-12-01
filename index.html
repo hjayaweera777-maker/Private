@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14272A">
+<title>Rupee Voice: expense log and plan</title>
+<style>
+:root{--bg:#EEF2EF;--card:#fff;--ink:#14272A;--mute:#5B6E70;--line:#D5DDDA;--acc:#E0A21B;--accInk:#2A1D00;--bad:#B8442F;--ok:#2E7D5B;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0F1A1C;--card:#18272A;--ink:#E8F0EE;--mute:#93A7A9;--line:#2A3D40;--bad:#E3715B;--ok:#58B58B;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0F1A1C;--card:#18272A;--ink:#E8F0EE;--mute:#93A7A9;--line:#2A3D40;--bad:#E3715B;--ok:#58B58B;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,Roboto,sans-serif;display:flex;flex-direction:column}
+main{flex:1;overflow-y:auto;padding:16px 16px 24px;max-width:560px;width:100%;margin:0 auto}
+h1,h2,.big{font-family:"Bricolage Grotesque",system-ui,sans-serif;margin:0}
+h2{font-size:1.15rem;margin:20px 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.mut{color:var(--mute);font-size:.9rem;margin:2px 0}
+.lbl{color:var(--mute);font-size:.9rem;margin:0}
+.big{font-size:2rem;font-weight:700;margin:2px 0 8px}
+.bar{height:8px;background:var(--line);border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--ok);border-radius:6px;transition:width .3s}
+.bar i.over{background:var(--bad)}
+.micwrap{text-align:center;margin:22px 0 14px}
+#mic{width:112px;height:112px;border-radius:50%;border:0;background:var(--acc);color:var(--accInk);display:inline-grid;place-items:center;box-shadow:0 0 0 0 rgba(224,162,27,.5)}
+#mic svg{width:46px;height:46px}
+#mic.on{animation:ring 1.2s infinite}
+@keyframes ring{to{box-shadow:0 0 0 26px rgba(224,162,27,0)}}
+@media(prefers-reduced-motion:reduce){#mic.on{animation:none;outline:4px solid var(--ink)}}
+#say{min-height:2.6em;margin:12px 8px 0;color:var(--mute)}
+.typed{display:flex;gap:8px}
+input,select,button{font:inherit;color:inherit}
+input,select{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;min-width:0}
+.btn{background:var(--ink);color:var(--bg);border:0;border-radius:10px;padding:10px 16px;font-weight:600}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#draft{margin-top:14px;display:grid;gap:8px}
+#draft[hidden]{display:none}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.acts{display:flex;gap:8px}.acts .btn{flex:1}
+ul{list-style:none;margin:0;padding:0}
+li.it{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+li.it .n{flex:1;min-width:0}li.it .n b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+li.it .a{font-weight:700;font-variant-numeric:tabular-nums}
+.x{background:none;border:0;color:var(--mute);font-size:1.3rem;padding:4px 8px}
+.day{color:var(--mute);font-size:.9rem;margin:16px 0 0}
+.pl{padding:12px 0;border-bottom:1px solid var(--line)}
+.pl .h{display:flex;justify-content:space-between;gap:8px;margin-bottom:6px}
+.pl input{margin-top:8px}
+nav{display:flex;background:var(--card);border-top:1px solid var(--line)}
+nav button{flex:1;background:none;border:0;padding:14px 0 12px;color:var(--mute);font-weight:600;border-top:3px solid transparent}
+nav button[aria-current="true"]{color:var(--ink);border-top-color:var(--acc)}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(76px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:12px 14px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .2s;text-align:center}
+#toast.show{opacity:1}
+.inc{color:var(--ok)}
+#lang{margin-top:10px;font-size:.9rem;padding:6px 12px}
+.cb{display:flex;gap:8px;height:140px;align-items:stretch}
+.m{flex:1;display:flex;flex-direction:column;min-width:0}
+.pr{flex:1;display:flex;align-items:flex-end;gap:3px}
+.pr span{flex:1;border-radius:4px 4px 0 0;min-height:2px}
+.pr .i{background:var(--ok)}.pr .e{background:var(--bad)}
+.m small{text-align:center;color:var(--mute);font-size:.8rem}
+[hidden]{display:none!important}
+</style></head><body>
+<main>
+<section id="v-add">
+  <div class="card"><p class="lbl">Spent in <span id="mname"></span></p><p class="big" id="spent">Rs 0</p><div class="bar"><i id="sbar"></i></div><p class="mut" id="sleft"></p><p class="mut" id="sinc"></p></div>
+  <div class="micwrap">
+    <button id="mic" aria-label="Record an expense by voice"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 15a4 4 0 0 0 4-4V6a4 4 0 0 0-8 0v5a4 4 0 0 0 4 4Zm6-4a6 6 0 0 1-12 0H4a8 8 0 0 0 7 7.9V22h2v-3.1A8 8 0 0 0 20 11h-2Z"/></svg></button>
+    <p id="say">Tap and say “lunch 850”, “salary 90000 income” or “bus fare 120 yesterday”</p><button class="btn ghost" id="lang">Voice language: English</button>
+  </div>
+  <div class="typed"><input id="txt" placeholder="Or type: groceries 4200" enterkeyhint="done"><button class="btn" id="go">Add</button></div>
+  <div id="draft" class="card" hidden>
+    <div class="row2"><select id="d-type" aria-label="Type"><option value="e">Expense</option><option value="i">Income</option></select><input id="d-amt" type="number" inputmode="decimal" placeholder="Amount (Rs)" aria-label="Amount"></div><select id="d-cat" aria-label="Category"></select>
+    <input id="d-note" placeholder="Note" aria-label="Note">
+    <input id="d-date" type="date" aria-label="Date">
+    <div class="acts"><button class="btn ghost" id="d-no">Discard</button><button class="btn" id="d-ok">Save</button></div>
+  </div>
+  <h2>Latest</h2><ul id="last"></ul>
+</section>
+<section id="v-hist" hidden><h2>History</h2><div id="hist"></div></section>
+<section id="v-plan" hidden><h2>Monthly plan</h2><p class="mut">Set a limit for each category. You can also say “set food budget 20000”.</p><div id="plan"></div><div class="typed" style="margin-top:14px"><input id="nc" placeholder="New category, e.g. Pets"><button class="btn" id="nca">Add</button></div><h2>Backup</h2><p class="mut">Your data lives only in this browser. Save a backup file before clearing Chrome data or changing phones.</p><div class="acts"><button class="btn ghost" id="bx">Save backup</button><button class="btn ghost" id="bi">Restore backup</button></div><input type="file" id="bf" accept="application/json,.json" hidden></section><section id="v-chart" hidden><h2>Last 6 months</h2><div class="card"><div class="cb" id="cb"></div><p class="mut">Green bars are income, red bars are spending.</p></div><h2>Spending by category this month</h2><div id="cc"></div></section>
+</main>
+<nav><button data-v="add" aria-current="true">Add</button><button data-v="hist">History</button><button data-v="plan">Plan</button><button data-v="chart">Charts</button></nav>
+<div id="toast" role="status"></div>
+<script>
+const CATS=['Food','Groceries','Transport','Bills','Health','Shopping','Fun','Other'];
+const KW={Food:'lunch dinner breakfast tea coffee food restaurant meal rice kottu snack juice',Groceries:'grocery groceries vegetable vegetables fruit fruits market supermarket milk',Transport:'bus train fuel petrol diesel taxi uber pickme tuk transport ticket parking',Bills:'bill bills electricity water rent internet phone dialog mobitel airtel recharge loan',Health:'medicine medicines doctor hospital pharmacy channeling',Shopping:'clothes shirt shoes shopping',Fun:'movie cinema game games trip outing'};
+let S={tx:[],bud:{},cats:[]};const INC=['Salary','Extra','Gift'];const getC=()=>[...CATS.slice(0,-1),...S.cats,'Other'];
+const SI={Food:'කෑම උදේ දිවා රාත්‍රී කෝපි තේ බත් කොත්තු ආහාර',Groceries:'එළවළු පළතුරු කිරි සුපිරි සිල්ලර',Transport:'බස් ට්‍රේන් පෙට්‍රල් ඩීසල් ටැක්සි ටුක් ගමන් ඉන්ධන',Bills:'බිල විදුලි වතුර කුලී ඉන්ටර්නෙට් රීචාජ් ණය',Health:'බෙහෙත් ඩොක්ටර් රෝහල් ඖෂධ',Shopping:'ඇඳුම් සපත්තු',Fun:'චිත්‍රපට සංචාර'};for(const k in SI)KW[k]=(KW[k]||'')+' '+SI[k];
+try{const r=JSON.parse(localStorage.getItem('rv'));if(r&&r.tx){S=r;S.cats=S.cats||[];S.tx.forEach(t=>{t.type=t.type||'e'})}}catch(e){}
+const save=()=>{try{localStorage.setItem('rv',JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id);
+const iso=d=>{d=d||new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fmt=n=>'Rs '+Math.round(n).toLocaleString('en-US');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let tt;const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),3200)};
+function setCats(t){$('d-cat').innerHTML=(t==='i'?INC:getC()).map(c=>`<option>${esc(c)}</option>`).join('')}
+setCats('e');$('d-type').onchange=()=>setCats($('d-type').value);
+
+function parse(t){
+  const l=t.toLowerCase();
+  const m=l.match(/(\d[\d,]*(?:\.\d+)?)(?:\s*(k\b|thousand|lakh|දහස|ලක්ෂය?))?/);let amt=0;
+  if(m){amt=parseFloat(m[1].replace(/,/g,''));const u=m[2]||'';if(/^(k|thousand|දහස)$/.test(u))amt*=1000;if(/^(lakh|ලක්ෂය?)$/.test(u))amt*=1e5}
+  let cat='Other';
+  const inc=/\b(income|salary|received|earned|bonus|got paid)\b|ආදායම|වැටුප|ලැබුණ/.test(l);
+  const has=w=>/[^\x00-\x7F]/.test(w)?l.includes(w):new RegExp('\\b'+w+'\\b').test(l);
+  if(inc){cat=/salary|වැටුප/.test(l)?'Salary':/gift|තෑග්ග/.test(l)?'Gift':'Extra'}else for(const c of getC()){if(l.includes(c.toLowerCase())||(KW[c]||'').split(' ').some(w=>w&&has(w))){cat=c;break}}
+  const d=new Date();if(/yesterday|ඊයේ/.test(l))d.setDate(d.getDate()-1);
+  let note=l.replace(m?m[0]:'','').replace(/\b(yesterday|today|spent|paid|pay|bought|buy|rs|rupees|rupee|on|for|a|the|of|set|budget|my|to|income|salary|received|earned|got)\b/g,' ').replace(/\s+/g,' ').trim();
+  return{amt,cat,note:note?note[0].toUpperCase()+note.slice(1):cat,date:iso(d),type:inc?'i':'e',bud:/budget|අයවැය/.test(l)};
+}
+function handle(t){
+  const p=parse(t);
+  if(p.bud){
+    if(!p.amt){toast('Say an amount, like “set food budget 20000”.');return}
+    S.bud[p.cat]=p.amt;save();render();show('plan');toast(p.cat+' budget set to '+fmt(p.amt));return;
+  }
+  if(!p.amt)toast('No amount heard. Fill it in below.');
+  $('d-type').value=p.type;setCats(p.type);$('d-amt').value=p.amt||'';$('d-cat').value=p.cat;$('d-note').value=p.note;$('d-date').value=p.date;
+  $('draft').hidden=false;
+}
+$('d-ok').onclick=()=>{
+  const a=parseFloat($('d-amt').value);
+  if(!(a>0)){toast('Enter an amount greater than zero.');return}
+  S.tx.unshift({id:Date.now(),type:$('d-type').value,amt:a,cat:$('d-cat').value,note:$('d-note').value.trim()||$('d-cat').value,date:$('d-date').value||iso()});
+  S.tx.sort((x,y)=>y.date.localeCompare(x.date)||y.id-x.id);
+  save();$('draft').hidden=true;$('txt').value='';$('say').textContent='Saved. Tap the mic to add another.';render();toast('Saved');
+};
+$('d-no').onclick=()=>{$('draft').hidden=true};
+$('go').onclick=()=>{const v=$('txt').value.trim();if(v)handle(v)};
+$('txt').onkeydown=e=>{if(e.key==='Enter')$('go').click()};
+
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const NATIVE=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
+async function nativeListen(){
+  const SP=Capacitor.Plugins.SpeechRecognition;
+  try{
+    const p=await SP.requestPermissions();
+    if(p.speechRecognition!=='granted'){toast('Allow microphone access to use voice.');return}
+    $('mic').classList.add('on');$('say').textContent='Listening…';
+    const r=await SP.start({language:LG[li][0],maxResults:1,partialResults:false,popup:false});
+    const t=r&&r.matches&&r.matches[0];
+    if(t){$('say').textContent='“'+t+'”';handle(t)}else toast('Didn’t catch that. Try again.');
+  }catch(e){toast('Voice isn’t available. Check that Google speech services are installed, or use the keyboard mic.')}
+  $('mic').classList.remove('on');
+}
+let rec=null;const LG=[['en-US','English'],['si-LK','Sinhala (සිංහල)']];let li=0;
+$('lang').onclick=()=>{li=(li+1)%2;$('lang').textContent='Voice language: '+LG[li][1]};
+$('nca').onclick=()=>{const v=$('nc').value.trim();if(!v)return;const c=v[0].toUpperCase()+v.slice(1);if(getC().some(x=>x.toLowerCase()===c.toLowerCase())){toast('That category already exists.');return}S.cats.push(c);save();$('nc').value='';setCats($('d-type').value);render();toast(c+' added')};
+$('bx').onclick=async()=>{if(NATIVE){try{const w=await Capacitor.Plugins.Filesystem.writeFile({path:'rupee-voice-backup-'+iso()+'.json',data:JSON.stringify(S),directory:'CACHE',encoding:'utf8'});await Capacitor.Plugins.Share.share({title:'Rupee Voice backup',url:w.uri})}catch(e){toast('Couldn’t share the backup.')}return}try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='rupee-voice-backup-'+iso()+'.json';document.body.appendChild(a);a.click();a.remove();toast('Backup saved to your Downloads')}catch(e){toast('Couldn’t save the backup here. Open the page in Chrome and try again.')}};
+$('bi').onclick=()=>$('bf').click();
+$('bf').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result);if(!x||!Array.isArray(x.tx))throw 0;S={tx:x.tx,bud:x.bud||{},cats:x.cats||[]};S.tx.forEach(t=>{t.type=t.type||'e'});save();setCats($('d-type').value);render();toast('Backup restored')}catch(er){toast('That file isn’t a valid backup.')}};r.readAsText(f);e.target.value=''};
+function charts(){
+  const now=new Date(),ms=[];
+  for(let i=5;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1);ms.push([iso(d).slice(0,7),d.toLocaleString('en-US',{month:'short'})])}
+  const tot=ms.map(([k])=>{let e=0,n=0;S.tx.forEach(t=>{if(t.date.startsWith(k)){if(t.type==='i')n+=t.amt;else e+=t.amt}});return[e,n]});
+  const mx=Math.max(1,...tot.flat());
+  $('cb').innerHTML=ms.map(([k,nm],i)=>`<div class="m" title="${nm}: spent ${fmt(tot[i][0])}, income ${fmt(tot[i][1])}"><div class="pr"><span class="i" style="height:${tot[i][1]/mx*100}%"></span><span class="e" style="height:${tot[i][0]/mx*100}%"></span></div><small>${nm}</small></div>`).join('');
+  const ym=iso().slice(0,7),by={};S.tx.forEach(t=>{if(t.type!=='i'&&t.date.startsWith(ym))by[t.cat]=(by[t.cat]||0)+t.amt});
+  const es=Object.entries(by).sort((a,b)=>b[1]-a[1]),top=es.length?es[0][1]:1,sum=es.reduce((s,x)=>s+x[1],0);
+  $('cc').innerHTML=es.map(([c,v])=>`<div class="pl"><div class="h"><b>${esc(c)}</b><span class="mut">${fmt(v)} · ${Math.round(v/sum*100)}%</span></div><div class="bar"><i style="width:${v/top*100}%"></i></div></div>`).join('')||'<p class="mut">No spending recorded this month.</p>';
+}
+$('mic').onclick=()=>{
+  if(NATIVE){nativeListen();return}
+  if(rec){rec.stop();return}
+  if(!SR){toast('Voice isn’t supported in this browser. Use Chrome, or the keyboard mic in the box below.');$('txt').focus();return}
+  rec=new SR();rec.lang=LG[li][0];rec.interimResults=true;
+  rec.onresult=e=>{let t='';for(const r of e.results)t+=r[0].transcript;$('say').textContent='“'+t+'”';if(e.results[e.results.length-1].isFinal)handle(t)};
+  rec.onerror=e=>{toast(e.error==='not-allowed'||e.error==='service-not-allowed'?'Voice is blocked here. Allow the microphone, or open this page in Chrome. You can also use the keyboard mic below.':'Didn’t catch that. Try again.')};
+  rec.onend=()=>{rec=null;$('mic').classList.remove('on')};
+  try{rec.start();$('mic').classList.add('on');$('say').textContent='Listening…'}catch(e){rec=null}
+};
+
+function show(v){
+  ['add','hist','plan','chart'].forEach(k=>{$('v-'+k).hidden=k!==v});
+  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v));
+  document.querySelector('main').scrollTop=0;
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.v));
+
+const row=t=>`<li class="it"><div class="n"><b>${esc(t.note)}</b><span class="mut">${t.cat} · ${t.date}</span></div><span class="a${t.type==='i'?' inc':''}">${t.type==='i'?'+':''}${fmt(t.amt)}</span><button class="x" data-del="${t.id}" aria-label="Delete ${esc(t.note)}">×</button></li>`;
+function render(){
+  const ym=iso().slice(0,7),mt=S.tx.filter(t=>t.date.startsWith(ym)&&t.type!=='i'),inM=S.tx.filter(t=>t.date.startsWith(ym)&&t.type==='i').reduce((s,t)=>s+t.amt,0);
+  const spent=mt.reduce((s,t)=>s+t.amt,0),tb=Object.values(S.bud).reduce((s,n)=>s+n,0);
+  $('mname').textContent=new Date().toLocaleString('en-US',{month:'long'});
+  $('spent').textContent=fmt(spent);
+  $('sbar').style.width=(tb?Math.min(100,spent/tb*100):0)+'%';$('sbar').className=tb&&spent>tb?'over':'';
+  $('sleft').textContent=tb?(spent>tb?fmt(spent-tb)+' over your plan of '+fmt(tb):fmt(tb-spent)+' left of '+fmt(tb)):'No plan yet. Set limits in the Plan tab.';
+  $('sinc').textContent='Income '+fmt(inM)+' · Balance '+fmt(inM-spent);charts();
+  $('last').innerHTML=S.tx.slice(0,4).map(row).join('')||'<p class="mut">Nothing yet. Say your first expense.</p>';
+  let h='',cur='';
+  S.tx.slice(0,150).forEach(t=>{if(t.date!==cur){cur=t.date;const dt=S.tx.filter(x=>x.date===cur).reduce((s,x)=>s+(x.type==='i'?0:x.amt),0);h+=`<p class="day">${cur} · ${fmt(dt)}</p>`}h+=row(t)});
+  $('hist').innerHTML=h||'<p class="mut">No expenses recorded.</p>';
+  $('plan').innerHTML=getC().map(c=>{
+    const s=mt.filter(t=>t.cat===c).reduce((a,t)=>a+t.amt,0),b=S.bud[c]||0;
+    return`<div class="pl"><div class="h"><b>${esc(c)}${S.cats.includes(c)?` <button class="x" data-rc="${esc(c)}" aria-label="Remove ${esc(c)}">×</button>`:''}</b><span class="mut">${fmt(s)}${b?' of '+fmt(b):''}</span></div><div class="bar"><i class="${b&&s>b?'over':''}" style="width:${b?Math.min(100,s/b*100):0}%"></i></div><input type="number" inputmode="decimal" data-bud="${c}" value="${b||''}" placeholder="Monthly limit (Rs)" aria-label="${c} monthly limit"></div>`}).join('');
+}
+document.addEventListener('click',e=>{const r=e.target.closest('[data-rc]');if(r){const c=r.dataset.rc;S.cats=S.cats.filter(x=>x!==c);S.tx.forEach(t=>{if(t.cat===c)t.cat='Other'});delete S.bud[c];save();setCats($('d-type').value);render()}const d=e.target.closest('[data-del]');if(d){S.tx=S.tx.filter(t=>t.id!=d.dataset.del);save();render()}});
+document.addEventListener('change',e=>{const c=e.target.dataset.bud;if(c){const v=parseFloat(e.target.value);if(v>0)S.bud[c]=v;else delete S.bud[c];save();render()}});
+render();
+</script></body></html>
